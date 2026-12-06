@@ -361,6 +361,57 @@ internal sealed class CommonSenseRpgInventorySuite : CompatSuite
     }
 }
 
+/// <summary>
+/// Simple Sidearms: dropping a weapon through its weapon assignment, which its gizmo calls and compat syncs. Its
+/// Workshop build lists RimWorld up to 1.6, and players run it on 1.7.
+/// </summary>
+internal sealed class SimpleSidearmsSuite : CompatSuite
+{
+    public static readonly SuiteDefinition Definition = MultiplayerSuite.Define(
+        "simple-sidearms",
+        "Simple Sidearms weapon drop",
+        [
+            new(
+                "petetimessix.simplesidearms",
+                "Simple sidearms",
+                "https://steamcommunity.com/sharedfiles/filedetails/?id=927155256",
+                AnyGameVersion: true),
+            Compat,
+        ],
+        (h, c, t) => new SimpleSidearmsSuite(h, c, t));
+
+    private const string WeaponAssignment = "PeteTimesSix.SimpleSidearms.Utilities.WeaponAssingment";
+
+    public SimpleSidearmsSuite(Peer hostPeer, Peer clientPeer, CancellationToken token)
+        : base(hostPeer, clientPeer, token)
+    {
+    }
+
+    protected override string Prefix => "SS";
+    protected override string[] CompatFor => ["petetimessix.simplesidearms"];
+
+    protected override IEnumerable<ModCase> ModCases()
+    {
+        return
+        [
+            new("An armed colonist and their weapon", async () =>
+                new JsonArray(await Name("colonist", "armed"), await Name("weapon", "weapon", of: "colonist"))),
+            // Pawn, weapon, intentional drop, and forget it: a remembered sidearm is picked up again at once.
+            new("Client drops the weapon", async () =>
+            {
+                await Invoke(client, WeaponAssignment, "DropSidearm", args: ["colonist", "weapon", "true", "true"], select: "colonist");
+                var running = await RunUntil(i => Spawned(i, "weapon"));
+                var paused = await WaitInspect(i => Spawned(i, "weapon"));
+                return new JsonObject
+                {
+                    ["running"] = Arr(running),
+                    ["paused"] = Arr(paused),
+                };
+            }),
+        ];
+    }
+}
+
 /// <summary>Mods whose compat has no button a test can press here; the suite checks that compat patches them cleanly.</summary>
 internal sealed class LoadOnlySuite(Peer hostPeer, Peer clientPeer, CancellationToken token, string prefix, string packageId)
     : CompatSuite(hostPeer, clientPeer, token)

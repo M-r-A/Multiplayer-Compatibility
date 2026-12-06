@@ -30,8 +30,9 @@ Storage Framework, Hospitality, QualityBuilder, RunAndGun and Blueprints. HugsLi
 assemblies), which their suites run against through `--mod`. QualityBuilder's original is not updated, but pkp24's
 continuation ([Workshop 3512466087](https://steamcommunity.com/sharedfiles/filedetails/?id=3512466087),
 [GitHub](https://github.com/pkp24/QualityBuilder)) keeps its package ID and ships a 1.7 build, which its suite runs
-against. The others wait for 1.7 releases; their unofficial continuations use other package IDs, which compat does
-not patch.
+against. Simple Sidearms' Workshop build lists 1.6 at most, but loads and plays on 1.7, so its suite takes it as
+installed (`AnyGameVersion`). The others wait for 1.7 releases; their unofficial continuations use other package
+IDs, which compat does not patch.
 
 Vanilla Furniture Expanded and Vanilla Hair Expanded are tagged 1.7 on the Workshop, but their GitHub `About.xml` still
 lists 1.6 only; their load folders run the 1.6 assemblies on 1.7, and their suites use those through `--mod`.
@@ -67,7 +68,7 @@ error in either log. It takes the player's Workshop copies, including those whos
 | 7 | Common Sense | 1,095,128 | yes |  | [GitHub](https://github.com/catgirlfighter/RimWorld_CommonSense) | `CommonSense.cs` | common-sense, common-sense-rpg-inventory |
 | 8 | Smarter Construction | 1,026,930 | yes |  | [GitHub](https://github.com/dhultgren/rimworld-smarter-construction) | `SmarterConstruction.cs` | smarter-construction |
 | 9 | Dubs Mint Menus | 1,022,941 | yes |  | [GitHub](https://github.com/Dubwise56/Dubs-Mint-Menus) | `DubsMintMenu.cs` | dubs-mint-menus (load) |
-| 10 | Simple sidearms | 970,601 | no |  | [GitHub](https://github.com/PeteTimesSix/SimpleSidearms) | `SimpleSidearms.cs` | waiting: no 1.7 tag |
+| 10 | Simple sidearms | 970,601 | no, runs |  | [GitHub](https://github.com/PeteTimesSix/SimpleSidearms) | `SimpleSidearms.cs` | simple-sidearms |
 | 11 | Adaptive Storage Framework | 942,149 | no |  | [GitHub](https://github.com/bbradson/Adaptive-Storage-Framework) | `AdaptiveStorageFramework.cs` | waiting: no 1.7 tag |
 | 12 | Vanilla Furniture Expanded - Farming | 917,821 | yes |  | [GitHub](https://github.com/Vanilla-Expanded/VanillaFurnitureExpanded-Farming) | `VanillaFurnitureExpandedFarming.cs` |  |
 | 13 | Vanilla Furniture Expanded - Security | 905,573 | yes |  | [GitHub](https://github.com/Vanilla-Expanded/VanillaFurnitureExpanded-Security) | `VanillaFurnitureExpandedSecurity.cs` || vfe-security |
