@@ -292,6 +292,75 @@ internal sealed class QualityBuilderSuite : CompatSuite
     }
 }
 
+/// <summary>
+/// Common Sense with RPG Style Inventory: the unload and cancel-unload options Common Sense adds to the RPG gear tab's
+/// item menu, which compat syncs only when both mods are loaded.
+/// </summary>
+internal sealed class CommonSenseRpgInventorySuite : CompatSuite
+{
+    public static readonly SuiteDefinition Definition = MultiplayerSuite.Define(
+        "common-sense-rpg-inventory",
+        "Common Sense unload options in the RPG Style Inventory gear tab",
+        [
+            new(
+                "sandy.rpgstyleinventory.avilmask.revamped",
+                "RPG Style Inventory Revamped",
+                "https://steamcommunity.com/sharedfiles/filedetails/?id=2478833213"),
+            new("avilmask.commonsense", "Common Sense", "https://steamcommunity.com/sharedfiles/filedetails/?id=1561769193"),
+            Compat,
+        ],
+        (h, c, t) => new CommonSenseRpgInventorySuite(h, c, t));
+
+    private const string GearTab = "Sandy_Detailed_RPG_Inventory.Sandy_Detailed_RPG_GearTab";
+
+    public CommonSenseRpgInventorySuite(Peer hostPeer, Peer clientPeer, CancellationToken token)
+        : base(hostPeer, clientPeer, token)
+    {
+    }
+
+    protected override string Prefix => "CSRPG";
+    protected override string[] CompatFor => ["avilmask.commonsense", "sandy.rpgstyleinventory.avilmask.revamped"];
+
+    // Worn apparel is not spawned, so read its saved XML directly. Common Sense saves the mark only while it is set.
+    private static bool MarkedToUnload(JsonObject i)
+    {
+        var saved = XElement.Parse((string)i["things"]!["apparel"]!["saved"]!);
+        return Value(saved, "CommonSenseShouldUnload") == "True";
+    }
+
+    private Task ChooseFromItemMenu(Peer peer, string optionKey)
+    {
+        return Invoke(
+            peer,
+            GearTab,
+            "PopupMenu",
+            args: ["colonist", "apparel", "false"],
+            select: "colonist",
+            newInstance: true,
+            chooseOption: true,
+            optionKey: optionKey);
+    }
+
+    protected override IEnumerable<ModCase> ModCases()
+    {
+        return
+        [
+            new("A colonist and the apparel they wear", async () =>
+                new JsonArray(await Name("colonist", "colonist"), await Name("apparel", "apparel", of: "colonist"))),
+            new("Client marks the apparel to unload from the item menu", async () =>
+            {
+                await ChooseFromItemMenu(client, "UnloadThing");
+                return Arr(await WaitInspect(MarkedToUnload));
+            }),
+            new("Host cancels the unload", async () =>
+            {
+                await ChooseFromItemMenu(host, "UnloadThingCancel");
+                return Arr(await WaitInspect(i => !MarkedToUnload(i)));
+            }),
+        ];
+    }
+}
+
 /// <summary>Mods whose compat has no button a test can press here; the suite checks that compat patches them cleanly.</summary>
 internal sealed class LoadOnlySuite(Peer hostPeer, Peer clientPeer, CancellationToken token, string prefix, string packageId)
     : CompatSuite(hostPeer, clientPeer, token)

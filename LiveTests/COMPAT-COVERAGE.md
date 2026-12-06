@@ -51,6 +51,11 @@ overclock window through VFE Factory's smelter, on the factory floor it needs. E
 with its compat sync removed, with the client changed and the host not. The framework's ability autocast toggle and
 hire dialog have no case yet: no mod found uses the first, and the second needs a hireable faction and a comms console.
 
+Some compat code runs only when two mods are loaded together: common-sense-rpg-inventory covers Common Sense's unload
+options in RPG Style Inventory's gear tab. default-mods loads one player's whole list of 65 mods, in its load order,
+on a host and a client: compat must initialize for each mod it patches and the colony must run an in-game hour, with no
+error in either log. It takes the player's Workshop copies, including those whose About.xml does not list 1.7.
+
 | # | Mod | Subscribers | 1.7 | DLC | Source | Compat patch | Suite |
 |---|---|---|---|---|---|---|---|
 | 1 | HugsLib | 2,504,985 | port | | [1.7 port, PR #118](https://github.com/UnlimitedHugs/RimworldHugsLib/pull/118) | `HugsLib.cs` | hugslib (load) |
@@ -59,7 +64,7 @@ hire dialog have no case yet: no mod found uses the first, and the second needs 
 | 4 | Allow Tool | 1,386,479 | port | | [1.7 port, PR #66](https://github.com/UnlimitedHugs/RimworldAllowTool/pull/66) | `AllowTool.cs` | allow-tool |
 | 5 | Humanoid Alien Races | 1,132,232 | yes |  | [GitHub](https://github.com/erdelf/AlienRaces) | `AlienRace.cs` | humanoid-alien-races (load) |
 | 6 | Vanilla Furniture Expanded | 1,120,493 | yes |  | [GitHub](https://github.com/Vanilla-Expanded/VanillaFurnitureExpanded) | `VanillaFurnitureExpanded.cs` || vanilla-furniture-expanded |
-| 7 | Common Sense | 1,095,128 | yes |  | [GitHub](https://github.com/catgirlfighter/RimWorld_CommonSense) | `CommonSense.cs` | common-sense |
+| 7 | Common Sense | 1,095,128 | yes |  | [GitHub](https://github.com/catgirlfighter/RimWorld_CommonSense) | `CommonSense.cs` | common-sense, common-sense-rpg-inventory |
 | 8 | Smarter Construction | 1,026,930 | yes |  | [GitHub](https://github.com/dhultgren/rimworld-smarter-construction) | `SmarterConstruction.cs` | smarter-construction |
 | 9 | Dubs Mint Menus | 1,022,941 | yes |  | [GitHub](https://github.com/Dubwise56/Dubs-Mint-Menus) | `DubsMintMenu.cs` | dubs-mint-menus (load) |
 | 10 | Simple sidearms | 970,601 | no |  | [GitHub](https://github.com/PeteTimesSix/SimpleSidearms) | `SimpleSidearms.cs` | waiting: no 1.7 tag |
@@ -81,7 +86,7 @@ hire dialog have no case yet: no mod found uses the first, and the second needs 
 | 26 | Vanilla Brewing Expanded | 603,143 | yes |  | [GitHub](https://github.com/Vanilla-Expanded/VanillaBrewingExpanded) | `VanillaBrewingExpanded.cs` |  |
 | 27 | Vanilla Psycasts Expanded | 602,093 | yes | Royalty | [GitHub](https://github.com/Vanilla-Expanded/VanillaPsycastsExpanded) | `VanillaPsycastsExpanded.cs` |  |
 | 28 | Vanilla Social Interactions Expanded | 584,018 | yes |  | [GitHub](https://github.com/Vanilla-Expanded/VanillaSocialInteractionsExpanded) | `VanillaSocialInteractions.cs` |  |
-| 29 | RPG Style Inventory Revamped | 579,725 | yes |  | [GitHub](https://github.com/catgirlfighter/-1.0-RPG-Style-Inventory-V3.0-) | `RPGStyleInventory.cs` | rpg-style-inventory |
+| 29 | RPG Style Inventory Revamped | 579,725 | yes |  | [GitHub](https://github.com/catgirlfighter/-1.0-RPG-Style-Inventory-V3.0-) | `RPGStyleInventory.cs` | rpg-style-inventory, common-sense-rpg-inventory |
 | 30 | QualityBuilder | 526,088 | continuation |  | [GitHub (continuation)](https://github.com/pkp24/QualityBuilder) | `QualityBuilder.cs` | quality-builder |
 | 31 | Vanilla Factions Expanded - Settlers | 504,054 | yes |  | [GitHub](https://github.com/Vanilla-Expanded/VanillaFactionsExpanded-Settlers) | `VanillaFactionsSettlers.cs` |  |
 | 32 | Vanilla Factions Expanded - Pirates | 482,819 | yes |  | [GitHub](https://github.com/Vanilla-Expanded/VanillaFactionsExpanded-Pirates) | `VanillaFactionsPirates.cs` |  |
@@ -124,6 +129,7 @@ Against the mods' current 1.7 builds, on 2026-12-05:
 | rpg-style-inventory | Dropping from the gear tab threw a NullReferenceException on every peer: the tab built by the sync worker has no `cachedPawn` | `8224f7d` |
 | allow-tool | Compat failed to load against the 1.7 port: the newer compiler captures the finish-off closure differently. AT06 then uses the finish-off menu option; with compat's registration removed it fails, because Multiplayer's own job sync loses the melee verb | `738a5ab` |
 | quality-builder | Compat failed to load against the 1.7 continuation: its quality menus' lambdas moved, the gizmo's into a closure over the selection and the designator's onto the designator itself, so the `<>c` classes compat looked for are gone. QB04, QB06 and QB08 each fail with their compat sync removed; without the designator's sync worker the quality picked for it is lost, because Multiplayer builds a new designator for each synced designation | `72bacae` |
+| common-sense-rpg-inventory, default-mods | Compat failed to load for Common Sense with RPG Style Inventory active: the 1.7 build moved its patches to `CommonSense.Patches`, so the gear-tab menu patch was not found, and the wander postfix compat patched for Unity's random numbers is gone (it no longer uses them). Then the unload mark reached the other peer on a checker comp created without its "was in inventory" flag, which Common Sense uses to put carried items back. CSRPG04 and CSRPG05 each fail with their compat sync removed | `408cb30` |
 | vfe-security | Deploy and submerge moved only the presser's concealed barrier: compat's prefix did the transition itself and skipped the method body, where Multiplayer's sync is. Compat also logged an error looking for the turret attack prefix, which the 1.7 build made a postfix | `fb31a4e` |
 
 ## Adding a suite
