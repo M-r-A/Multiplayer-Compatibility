@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Linq;
 using HarmonyLib;
 using Multiplayer.API;
 using Verse;
@@ -17,6 +18,8 @@ namespace Multiplayer.Compat
         private static GetChecker getCompUnlockerCheckerMethod;
         private static Type rpgStyleInventoryTabType;
         private static AccessTools.FieldRef<ThingComp, bool> _wasInInventoryField;
+        private static AccessTools.FieldRef<ThingComp, bool> _shouldUnloadField;
+        private static Type _checkerType;
 
         public CommonSense(ModContentPack mod)
         {
@@ -27,6 +30,13 @@ namespace Multiplayer.Compat
             // The GetChecker method either gets an existing, or creates a new comp
             getCompUnlockerCheckerMethod = AccessTools.MethodDelegate<GetChecker>(AccessTools.Method(type, "GetChecker"));
             _wasInInventoryField = AccessTools.FieldRefAccess<ThingComp, bool>(AccessTools.Field(type, "WasInInventory"));
+            _shouldUnloadField = AccessTools.FieldRefAccess<ThingComp, bool>(AccessTools.Field(type, "ShouldUnload"));
+            _checkerType = type;
+            // Common Sense creates the comp and marks it while the gear tab draws, which would change only the game of
+            // the player looking at it. In the interface it now gets a detached comp instead; a synced change resolves
+            // it to the real one on every peer through SyncComp.
+            MpCompat.harmony.Patch(AccessTools.Method(type, "GetChecker"),
+                prefix: new HarmonyMethod(typeof(CommonSense), nameof(GetCheckerInInterfacePrefix)));
 
             // RNG Patch. The 1.7 build moved its patches to CommonSense.Patches, and its wander postfix no longer uses
             // Unity's random number generator.
@@ -92,6 +102,28 @@ namespace Multiplayer.Compat
             // The __instance field used by the mod 
             if (MP.IsInMultiplayer)
                 _____instance ??= Activator.CreateInstance(rpgStyleInventoryTabType);
+        }
+
+        private static bool GetCheckerInInterfacePrefix(Thing thing, bool InitShouldUnload, bool InitWasInInventory, ref object __result)
+        {
+            // Only while a player looks at the game: loading a save also calls it, and must create the real comp.
+            if (!MP.IsInMultiplayer || !MP.InInterface || Scribe.mode != LoadSaveMode.Inactive
+                || Current.ProgramState != ProgramState.Playing || thing is not ThingWithComps { AllComps: not null } withComps)
+            {
+                return true;
+            }
+
+            var existing = withComps.AllComps.FirstOrDefault(c => c.GetType() == _checkerType);
+            if (existing == null)
+            {
+                existing = (ThingComp)Activator.CreateInstance(_checkerType);
+                existing.parent = withComps;
+                _shouldUnloadField(existing) = InitShouldUnload;
+                _wasInInventoryField(existing) = InitWasInInventory;
+            }
+
+            __result = existing;
+            return false;
         }
 
         private static void SyncComp(SyncWorker sync, ref ThingComp thing)
