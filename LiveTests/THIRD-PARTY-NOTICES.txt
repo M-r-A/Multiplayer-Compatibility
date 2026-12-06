@@ -1,0 +1,8 @@
+
+The Multiplayer Compatibility live tests also embed:
+
+Multiplayer Compatibility (rwmt.multiplayercompatibility) - https://github.com/rwmt/Multiplayer-Compatibility
+MIT License, Copyright (c) 2019 Meru
+
+Multiplayer (rwmt.multiplayer) - https://github.com/rwmt/Multiplayer
+MIT License, Copyright (c) 2018 Zetrith

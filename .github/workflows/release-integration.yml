@@ -127,6 +127,19 @@ jobs:
           mkdir -p artifacts/mod/Multiplayer-Compatibility
           mv About/ Assemblies/ Referenced/ Languages/ artifacts/mod/Multiplayer-Compatibility/
 
+      # Fetches the live-test harness pinned in LiveTests/livetests.proj and builds one runner per OS with this compat
+      # build and the latest Multiplayer integration build (pinned in LiveTests/livetests.json) inside.
+      - name: Package live tests
+        shell: bash
+        env:
+          # The Multiplayer pin floats on a release; the token lifts the API's hourly limit for its lookup.
+          GITHUB_TOKEN: ${{ github.token }}
+        run: >-
+          dotnet msbuild LiveTests/livetests.proj -t:Bundle
+          "-p:LiveTestsMods=$PWD/artifacts/mod/Multiplayer-Compatibility"
+          "-p:LiveTestsStamp=${{ steps.stamp.outputs.stamp }}"
+          "-p:LiveTestsOutput=$PWD/artifacts/livetests-downloads"
+
       - name: Create stamped mod ZIP
         shell: bash
         env:
@@ -160,4 +173,5 @@ jobs:
             --title "Integration" \
             --notes-file .github/workflows/integration-notes.md \
             --latest=true \
-            "$MOD_ZIP"
+            "$MOD_ZIP" \
+            artifacts/livetests-downloads/*

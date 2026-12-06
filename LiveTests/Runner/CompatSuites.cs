@@ -1,0 +1,35 @@
+namespace LiveTests.Runner;
+
+// One suite per mod Multiplayer Compatibility patches. Without --suite the runner runs the first.
+internal static partial class Suites
+{
+    static partial void RegisterCasePack(List<SuiteDefinition> suites) => suites.AddRange(
+    [
+        // Most popular first; see LiveTests/COMPAT-COVERAGE.md.
+        LoadOnlySuite.Define("hugslib", "HugsLib; compat only guards its map-init long event", "HUGS", CompatSuite.HugsLib),
+        VanillaExpandedFrameworkSuite.Definition,
+        // The framework's production buildings, which no compat patch of its own covers.
+        VfeFactorySuite.Definition,
+        AllowToolSuite.Definition,
+        LoadOnlySuite.Define("humanoid-alien-races", "Humanoid Alien Races; its styling-station patch needs a race mod", "HAR",
+            new("erdelf.humanoidalienraces", "Humanoid Alien Races", "https://github.com/erdelf/AlienRaces")),
+        VanillaFurnitureExpandedSuite.Definition,
+        CommonSenseSuite.Definition,
+        SmarterConstructionSuite.Definition,
+        LoadOnlySuite.Define("dubs-mint-menus", "Dubs Mint Menus; compat hands it Multiplayer's sync methods", "DMM",
+            new("dubwise.dubsmintmenus", "Dubs Mint Menus", "https://github.com/Dubwise56/Dubs-Mint-Menus")),
+        VfeSecuritySuite.Definition,
+        LoadOnlySuite.Define("vanilla-events-expanded", "Vanilla Events Expanded; its synced choices are in letters and debug tools",
+            "VEE", CompatSuite.VanillaExpanded("vanillaexpanded.vee", "Vanilla Events Expanded", "VanillaEventsExpanded"), CompatSuite.VanillaExpandedFramework),
+        LoadOnlySuite.Define("vanilla-fishing-expanded", "Vanilla Fishing Expanded; its fish size menu needs a fishing zone",
+            "VCEF", CompatSuite.VanillaExpanded("vanillaexpanded.vcef", "Vanilla Fishing Expanded", "VanillaFishingExpanded"), CompatSuite.VanillaExpandedFramework),
+        VanillaHairExpandedSuite.Definition,
+        DubsBadHygieneSuite.Definition,
+        RpgStyleInventorySuite.Definition,
+        VfePiratesSuite.Definition,
+        Insectoids2Suite.Definition,
+        TheGeneratorSuite.Definition,
+        LoadOnlySuite.Define("designator-shapes", "Designator Shapes; its undo history is per player", "DS",
+            new("merthsoft.designatorshapes", "Designator Shapes", "https://github.com/merthsoft/designator-shapes")),
+    ]);
+}
