@@ -1,0 +1,93 @@
+# Opt-in: builds the community live-test runner for a PR only while it carries the "live-tests" label.
+# Adding the label builds it; later pushes to a labelled PR rebuild it.
+
+name: PR Live Tests Bundle
+
+env:
+  SLN_PATH: Multiplayer_Compat.sln
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+permissions:
+  contents: read
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  package-livetests:
+    name: Package live tests
+    if: >-
+      contains(github.event.pull_request.labels.*.name, 'live-tests')
+      && (github.event.action != 'labeled' || github.event.label.name == 'live-tests')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Compute version stamp
+        id: vars
+        shell: bash
+        run: echo "stamp=pr${{ github.event.pull_request.number }}-$(git rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6.0.0
+        with:
+          global-json-file: global.json
+          cache: true
+          cache-dependency-path: '**/*.csproj'
+
+      - name: Build mod (Release)
+        run: dotnet build ${{ env.SLN_PATH }} --configuration Release
+
+      - name: Package mod files
+        shell: bash
+        run: |
+          mkdir -p artifacts/mod/Multiplayer-Compatibility
+          mv About/ Assemblies/ Referenced/ Languages/ artifacts/mod/Multiplayer-Compatibility/
+
+      # Fetches the live-test harness pinned in LiveTests/livetests.proj and builds one runner per OS with this compat
+      # build and the latest Multiplayer integration build (pinned in LiveTests/livetests.json) inside.
+      - name: Package live tests
+        shell: bash
+        env:
+          # The Multiplayer pin floats on a release; the token lifts the API's hourly limit for its lookup.
+          GITHUB_TOKEN: ${{ github.token }}
+        run: >-
+          dotnet msbuild LiveTests/livetests.proj -t:Bundle
+          "-p:LiveTestsMods=$PWD/artifacts/mod/Multiplayer-Compatibility"
+          "-p:LiveTestsStamp=${{ steps.vars.outputs.stamp }}"
+          "-p:LiveTestsOutput=$PWD/artifacts/livetests-downloads"
+
+      # One artifact per OS so a tester downloads only theirs.
+      - name: Upload Windows runner
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: Multiplayer-Compatibility-livetests-${{ steps.vars.outputs.stamp }}-windows
+          path: artifacts/livetests-downloads/*-windows.exe
+          retention-days: 7
+          if-no-files-found: error
+
+      - name: Upload macOS (Apple silicon) runner
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: Multiplayer-Compatibility-livetests-${{ steps.vars.outputs.stamp }}-macos-apple-silicon
+          path: artifacts/livetests-downloads/*-macos-apple-silicon.zip
+          retention-days: 7
+          if-no-files-found: error
+
+      - name: Upload macOS (Intel) runner
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: Multiplayer-Compatibility-livetests-${{ steps.vars.outputs.stamp }}-macos-intel
+          path: artifacts/livetests-downloads/*-macos-intel.zip
+          retention-days: 7
+          if-no-files-found: error
