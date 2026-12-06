@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using System.Xml.Linq;
 
 namespace LiveTests.Runner;
 
@@ -139,7 +140,7 @@ internal sealed class AllowToolSuite(Peer hostPeer, Peer clientPeer, Cancellatio
     protected override string[] CompatFor => ["unlimitedhugs.allowtool"];
 
     // Saved only while forbidden.
-    private static bool Forbidden(System.Xml.Linq.XElement saved) => Value(saved, "forbidden") == "True";
+    private static bool Forbidden(XElement saved) => Value(saved, "forbidden") == "True";
 
     protected override IEnumerable<ModCase> ModCases() =>
     [
@@ -166,6 +167,129 @@ internal sealed class AllowToolSuite(Peer hostPeer, Peer clientPeer, Cancellatio
             return new JsonObject { ["running"] = Arr(running), ["paused"] = Arr(paused) };
         }),
     ];
+}
+
+/// <summary>
+/// QualityBuilder: the toggle and right-click quality menu of its gizmo on a construction frame, which compat syncs,
+/// and its two designators, which Multiplayer syncs. The 1.7 build is pkp24's continuation, under the original
+/// package ID.
+/// </summary>
+internal sealed class QualityBuilderSuite : CompatSuite
+{
+    public static readonly SuiteDefinition Definition = MultiplayerSuite.Define(
+        "quality-builder",
+        "QualityBuilder gizmo and designators",
+        [
+            new(
+                "hatti.qualitybuilder",
+                "QualityBuilder",
+                "1.7: https://steamcommunity.com/sharedfiles/filedetails/?id=3512466087 (source: https://github.com/pkp24/QualityBuilder)"),
+            Compat,
+        ],
+        (h, c, t) => new QualityBuilderSuite(h, c, t));
+
+    private const string Gizmo = "QualityBuilderCommand.Label";
+    private const string ToggleCommand = "QualityBuilder.CompQualityBuilder+ToggleCommand";
+    private const string Skilled = "QualityBuilder._Designator_SkilledBuilder";
+    private const string Unskilled = "QualityBuilder._Designator_UnSkilledBuilder";
+
+    public QualityBuilderSuite(Peer hostPeer, Peer clientPeer, CancellationToken token)
+        : base(hostPeer, clientPeer, token)
+    {
+    }
+
+    protected override string Prefix => "QB";
+    protected override string[] CompatFor => ["hatti.qualitybuilder"];
+
+    // The comp saves its switch as "Quality", only when on, and the minimum quality only when above Awful. The mod
+    // marks the frame with one designation per minimum quality: SkilledBuilder for Awful, SkilledBuilder5 for Excellent.
+    private static bool On(XElement bed)
+    {
+        return Value(bed, "Quality") == "True";
+    }
+
+    private static string? MinQuality(XElement bed)
+    {
+        return Value(bed, "desiredMinQuality");
+    }
+
+    private static bool Marked(JsonObject i, string designation)
+    {
+        return Count(i, "designations", designation) == 1;
+    }
+
+    private static bool Unmarked(JsonObject i)
+    {
+        return i["designations"]!.AsObject().All(d => !d.Key.StartsWith("SkilledBuilder"));
+    }
+
+    private static XElement Bed(JsonObject i)
+    {
+        return XElement.Parse((string)i["things"]!["bed"]!["saved"]!);
+    }
+
+    protected override IEnumerable<ModCase> ModCases()
+    {
+        return
+        [
+            // A frame rather than a blueprint: the mod's default setting marks every new blueprint on its own.
+            new("Bed frame with its materials delivered", () => SpawnFrames(("bed", "Bed"))),
+            new("Client turns Quality Builder on from the gizmo", async () =>
+            {
+                await PressLabel(client, "bed", Gizmo);
+                return Arr(await WaitInspect(i => On(Bed(i)) && Marked(i, "SkilledBuilder")));
+            }),
+            new("Host turns it off", async () =>
+            {
+                await PressLabel(host, "bed", Gizmo);
+                return Arr(await WaitInspect(i => !On(Bed(i)) && Unmarked(i)));
+            }),
+            // The menu's choice acts on the selection it captured when it opened.
+            new("Client picks Excellent from the gizmo's right-click menu", async () =>
+            {
+                await Invoke(
+                    client,
+                    ToggleCommand,
+                    "get_RightClickFloatMenuOptions",
+                    select: "bed",
+                    newInstance: true,
+                    chooseOption: true,
+                    optionKey: "QualityCategory_Excellent");
+                return Arr(await WaitInspect(
+                    i => On(Bed(i)) && (MinQuality(Bed(i)) == "Excellent") && Marked(i, "SkilledBuilder5")));
+            }),
+            new("Client clears it with the Unset Quality Builder designator", async () =>
+            {
+                await Designate(client, Unskilled, at: "bed");
+                return Arr(await WaitInspect(i => !On(Bed(i)) && Unmarked(i)));
+            }),
+            // The quality picked in the designator's right-click menu is the designator's own state. Multiplayer
+            // builds a new designator for each synced designation, so only a sync worker that writes it keeps the pick.
+            new("Client marks it Good with the Set Quality Builder designator", async () =>
+            {
+                var fields = new JsonObject
+                {
+                    ["curQualityCat"] = "Good",
+                };
+                await Designate(client, Skilled, fields, at: "bed");
+                return Arr(await WaitInspect(
+                    i => On(Bed(i)) && (MinQuality(Bed(i)) == "Good") && Marked(i, "SkilledBuilder4")));
+            }),
+            new("Save/reload keeps the minimum quality", async () =>
+            {
+                await Invoke(
+                    host,
+                    ToggleCommand,
+                    "get_RightClickFloatMenuOptions",
+                    select: "bed",
+                    newInstance: true,
+                    chooseOption: true,
+                    optionKey: "QualityCategory_Masterwork");
+                await WaitThings(t => MinQuality(t["bed"]) == "Masterwork");
+                return await SaveReloadKeeps(("bed", "Quality"), ("bed", "desiredMinQuality"));
+            }),
+        ];
+    }
 }
 
 /// <summary>Mods whose compat has no button a test can press here; the suite checks that compat patches them cleanly.</summary>

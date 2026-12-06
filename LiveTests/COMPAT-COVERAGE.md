@@ -27,8 +27,11 @@ On 2026-12-05, from `codex/rimworld-1.7-integration` of Multiplayer Compatibilit
 The most popular mods without a 1.7 tag are HugsLib, Pick Up And Haul, Allow Tool, Simple Sidearms, Adaptive
 Storage Framework, Hospitality, QualityBuilder, RunAndGun and Blueprints. HugsLib and Allow Tool have unmerged
 1.7 ports by anatolix (UnlimitedHugs/RimworldHugsLib#118, UnlimitedHugs/RimworldAllowTool#66, with built
-assemblies), which their suites run against through `--mod`. The others wait for 1.7 releases; unofficial
-continuations use other package IDs, which compat does not patch.
+assemblies), which their suites run against through `--mod`. QualityBuilder's original is not updated, but pkp24's
+continuation ([Workshop 3512466087](https://steamcommunity.com/sharedfiles/filedetails/?id=3512466087),
+[GitHub](https://github.com/pkp24/QualityBuilder)) keeps its package ID and ships a 1.7 build, which its suite runs
+against. The others wait for 1.7 releases; their unofficial continuations use other package IDs, which compat does
+not patch.
 
 Vanilla Furniture Expanded and Vanilla Hair Expanded are tagged 1.7 on the Workshop, but their GitHub `About.xml` still
 lists 1.6 only; their load folders run the 1.6 assemblies on 1.7, and their suites use those through `--mod`.
@@ -79,7 +82,7 @@ hire dialog have no case yet: no mod found uses the first, and the second needs 
 | 27 | Vanilla Psycasts Expanded | 602,093 | yes | Royalty | [GitHub](https://github.com/Vanilla-Expanded/VanillaPsycastsExpanded) | `VanillaPsycastsExpanded.cs` |  |
 | 28 | Vanilla Social Interactions Expanded | 584,018 | yes |  | [GitHub](https://github.com/Vanilla-Expanded/VanillaSocialInteractionsExpanded) | `VanillaSocialInteractions.cs` |  |
 | 29 | RPG Style Inventory Revamped | 579,725 | yes |  | [GitHub](https://github.com/catgirlfighter/-1.0-RPG-Style-Inventory-V3.0-) | `RPGStyleInventory.cs` | rpg-style-inventory |
-| 30 | QualityBuilder | 526,088 | no |  | Workshop only | `QualityBuilder.cs` | waiting: no 1.7 tag |
+| 30 | QualityBuilder | 526,088 | continuation |  | [GitHub (continuation)](https://github.com/pkp24/QualityBuilder) | `QualityBuilder.cs` | quality-builder |
 | 31 | Vanilla Factions Expanded - Settlers | 504,054 | yes |  | [GitHub](https://github.com/Vanilla-Expanded/VanillaFactionsExpanded-Settlers) | `VanillaFactionsSettlers.cs` |  |
 | 32 | Vanilla Factions Expanded - Pirates | 482,819 | yes |  | [GitHub](https://github.com/Vanilla-Expanded/VanillaFactionsExpanded-Pirates) | `VanillaFactionsPirates.cs` |  |
 | 33 | Vanilla Plants Expanded - More Plants | 466,944 | yes |  | [GitHub](https://github.com/Vanilla-Expanded/VanillaPlantsExpanded-MorePlants) | `VanillaPlantsMorePlants.cs` || vfe-pirates |
@@ -120,6 +123,7 @@ Against the mods' current 1.7 builds, on 2026-12-05:
 | vanilla-expanded-framework | The animal draft gizmo moved out of the `Pawn.GetGizmos` postfix, so compat threw while patching it; the toggle itself stayed synced through Multiplayer's `Drafted` setter | `b0c4aa0` |
 | rpg-style-inventory | Dropping from the gear tab threw a NullReferenceException on every peer: the tab built by the sync worker has no `cachedPawn` | `8224f7d` |
 | allow-tool | Compat failed to load against the 1.7 port: the newer compiler captures the finish-off closure differently. AT06 then uses the finish-off menu option; with compat's registration removed it fails, because Multiplayer's own job sync loses the melee verb | `738a5ab` |
+| quality-builder | Compat failed to load against the 1.7 continuation: its quality menus' lambdas moved, the gizmo's into a closure over the selection and the designator's onto the designator itself, so the `<>c` classes compat looked for are gone. QB04, QB06 and QB08 each fail with their compat sync removed; without the designator's sync worker the quality picked for it is lost, because Multiplayer builds a new designator for each synced designation | `72bacae` |
 | vfe-security | Deploy and submerge moved only the presser's concealed barrier: compat's prefix did the transition itself and skipped the method body, where Multiplayer's sync is. Compat also logged an error looking for the turret attack prefix, which the 1.7 build made a postfix | `fb31a4e` |
 
 ## Adding a suite
