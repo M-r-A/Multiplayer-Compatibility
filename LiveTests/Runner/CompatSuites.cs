@@ -26,6 +26,7 @@ internal static partial class Suites
         VanillaHairExpandedSuite.Definition,
         DubsBadHygieneSuite.Definition,
         RpgStyleInventorySuite.Definition,
+        QualityBuilderSuite.Definition,
         VfePiratesSuite.Definition,
         Insectoids2Suite.Definition,
         TheGeneratorSuite.Definition,
