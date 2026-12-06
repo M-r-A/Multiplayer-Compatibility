@@ -312,6 +312,7 @@ internal sealed class CommonSenseRpgInventorySuite : CompatSuite
         (h, c, t) => new CommonSenseRpgInventorySuite(h, c, t));
 
     private const string GearTab = "Sandy_Detailed_RPG_Inventory.Sandy_Detailed_RPG_GearTab";
+    private const string Checker = "CommonSense.CompUnloadChecker";
 
     public CommonSenseRpgInventorySuite(Peer hostPeer, Peer clientPeer, CancellationToken token)
         : base(hostPeer, clientPeer, token)
@@ -347,6 +348,13 @@ internal sealed class CommonSenseRpgInventorySuite : CompatSuite
         [
             new("A colonist and the apparel they wear", async () =>
                 new JsonArray(await Name("colonist", "colonist"), await Name("apparel", "apparel", of: "colonist"))),
+            // Drawing a gear row asks Common Sense for the item's checker, which used to create and mark it on the
+            // client only.
+            new("Client looks at the apparel in the gear tab; the peers stay the same", async () =>
+            {
+                await Invoke(client, Checker, "GetChecker", args: ["apparel", "false", "true"], select: "colonist");
+                return Arr(await WaitInspect());
+            }),
             new("Client marks the apparel to unload from the item menu", async () =>
             {
                 await ChooseFromItemMenu(client, "UnloadThing");
@@ -356,6 +364,38 @@ internal sealed class CommonSenseRpgInventorySuite : CompatSuite
             {
                 await ChooseFromItemMenu(host, "UnloadThingCancel");
                 return Arr(await WaitInspect(i => !MarkedToUnload(i)));
+            }),
+            // Cancelling the unload of an overloaded pawn drops the item through the vanilla gear tab, for the pawn the
+            // synced selection holds.
+            new("An overloaded colonist: 150 steel in their inventory", async () =>
+            {
+                var given = await host.RequestAsync("give", "given", new JsonObject
+                {
+                    ["to"] = "colonist",
+                    ["def"] = "Steel",
+                    ["count"] = 150,
+                }, ct);
+                return new JsonObject
+                {
+                    ["given"] = given.DeepClone(),
+                    ["both"] = Arr(await WaitInspect()),
+                };
+            }),
+            new("Client marks the apparel to unload again", async () =>
+            {
+                await ChooseFromItemMenu(client, "UnloadThing");
+                return Arr(await WaitInspect(MarkedToUnload));
+            }),
+            new("Host cancels it, and the overloaded colonist takes the apparel off and drops it", async () =>
+            {
+                await ChooseFromItemMenu(host, "UnloadThingCancel");
+                var running = await RunUntil(i => Spawned(i, "apparel"));
+                var paused = await WaitInspect(i => Spawned(i, "apparel"));
+                return new JsonObject
+                {
+                    ["running"] = Arr(running),
+                    ["paused"] = Arr(paused),
+                };
             }),
         ];
     }
